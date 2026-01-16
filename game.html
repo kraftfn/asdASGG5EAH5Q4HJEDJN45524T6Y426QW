@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arkanoid Game</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #app {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Навигация */
+        .nav {
+            display: flex;
+            background: #111;
+            border-bottom: 1px solid #222;
+        }
+
+        .nav-item {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+        }
+
+        .nav-item.active {
+            border-bottom-color: #fff;
+        }
+
+        .nav-emoji {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        /* Контент */
+        .content {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tab.active {
+            display: block;
+        }
+
+        /* Игровое поле */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        /* Профиль */
+        .profile {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #222;
+        }
+
+        .avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-info h2 {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .profile-info p {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #111;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #222;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* Лидерборд */
+        .leaderboard {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #111;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid #222;
+        }
+
+        .rank {
+            font-size: 16px;
+            font-weight: 700;
+            min-width: 30px;
+            color: #888;
+        }
+
+        .rank.top {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .player-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #222;
+            overflow: hidden;
+        }
+
+        .player-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .player-info {
+            flex: 1;
+        }
+
+        .player-name {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .player-stats {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .player-score {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* Друзья */
+        .friends {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .add-friend {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .add-friend input {
+            flex: 1;
+            padding: 12px;
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:active {
+            opacity: 0.7;
+        }
+
+        .btn-secondary {
+            background: #222;
+            color: #fff;
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #111;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid #222;
+        }
+
+        .friend-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #222;
+            overflow: hidden;
+        }
+
+        .friend-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .friend-info {
+            flex: 1;
+        }
+
+        .friend-name {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .friend-status {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* Игра с другом */
+        .multiplayer {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .waiting-message {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .waiting-message h3 {
+            margin-bottom: 12px;
+        }
+
+        .waiting-message p {
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        /* Админ панель */
+        .admin-panel {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #222;
+        }
+
+        .admin-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #888;
+        }
+
+        .admin-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .admin-controls input {
+            flex: 1;
+            padding: 8px 12px;
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        /* Счет игры */
+        .game-score {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 32px;
+            font-weight: 700;
+            z-index: 10;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            z-index: 20;
+        }
+
+        .game-over h2 {
+            font-size: 28px;
+            margin-bottom: 12px;
+        }
+
+        .game-over p {
+            font-size: 18px;
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <div class="nav-item active" onclick="switchTab('game')">
+                <span class="nav-emoji">🎮</span>
+                <span>Игра</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('multiplayer')">
+                <span class="nav-emoji">🏓</span>
+                <span>С другом</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('leaderboard')">
+                <span class="nav-emoji">🏆</span>
+                <span>Рейтинг</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('friends')">
+                <span class="nav-emoji">👥</span>
+                <span>Друзья</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('profile')">
+                <span class="nav-emoji">👤</span>
+                <span>Профиль</span>
+            </div>
+        </nav>
+
+        <div class="content">
+            <!-- Игра -->
+            <div id="game" class="tab active">
+                <div class="game-score" id="score">0</div>
+                <canvas id="gameCanvas"></canvas>
+            </div>
+
+            <!-- Мультиплеер -->
+            <div id="multiplayer" class="tab">
+                <div id="multiplayerCanvas" style="width: 100%; height: 100%;">
+                    <canvas id="multiCanvas" style="display: block; width: 100%; height: 100%;"></canvas>
+                    <div class="game-score" id="multiScore" style="display: none;">0 : 0</div>
+                </div>
+            </div>
+
+            <!-- Лидерборд -->
+            <div id="leaderboard" class="tab">
+                <div class="leaderboard" id="leaderboardList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+
+            <!-- Друзья -->
+            <div id="friends" class="tab">
+                <div class="friends">
+                    <div class="add-friend">
+                        <input type="text" id="friendUsername" placeholder="Введите username друга">
+                        <button class="btn" onclick="addFriend()">Добавить</button>
+                    </div>
+                    <div id="friendsList"></div>
+                    <div id="invitesList" style="margin-top: 20px;">
+                        <h3 style="margin-bottom: 12px;">Приглашения в игру</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Профиль -->
+            <div id="profile" class="tab">
+                <div class="profile">
+                    <div class="profile-header">
+                        <div class="avatar" id="profileAvatar">👤</div>
+                        <div class="profile-info">
+                            <h2 id="profileName">Загрузка...</h2>
+                            <p id="profileUsername">@username</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-label">Игр сыграно</div>
+                            <div class="stat-value" id="gamesPlayed">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Побед</div>
+                            <div class="stat-value" id="gamesWon">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Всего очков</div>
+                            <div class="stat-value" id="totalScore">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Рейтинг</div>
+                            <div class="stat-value" id="rating">1000</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-panel" id="adminPanel" style="display: none;">
+                        <div class="admin-title">⚙️ Панель администратора</div>
+                        <div class="admin-controls">
+                            <input type="number" id="adminUserId" placeholder="User ID">
+                            <input type="number" id="adminRating" placeholder="Новый рейтинг">
+                            <button class="btn btn-secondary" onclick="updateRating()">Обновить</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        const userId = tg.initDataUnsafe?.user?.id || 123456789;
+        const API_URL = window.location.origin;
+
+        // Глобальные переменные
+        let currentTab = 'game';
+        let gameState = {
+            score: 0,
+            gameOver: false,
+            isMultiplayer: false
+        };
+
+        // Переключение табов
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(tab).classList.add('active');
+            event.target.closest('.nav-item').classList.add('active');
+            
+            currentTab = tab;
+            
+            if (tab === 'game') {
+                initGame();
+            } else if (tab === 'multiplayer') {
+                initMultiplayer();
+            } else if (tab === 'leaderboard') {
+                loadLeaderboard();
+            } else if (tab === 'friends') {
+                loadFriends();
+            } else if (tab === 'profile') {
+                loadProfile();
+            }
+        }
+
+        // ===== ИГРА АРКАНОИД =====
+        let canvas, ctx;
+        let ball, paddle;
+        let animationId;
+
+        function initGame() {
+            if (canvas) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight - 50;
+            
+            // Мяч
+            ball = {
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                radius: 8,
+                dx: 4,
+                dy: -4,
+                speed: 4
+            };
+            
+            // Платформа
+            paddle = {
+                x: canvas.width / 2 - 60,
+                y: canvas.height - 40,
+                width: 120,
+                height: 16,
+                radius: 8
+            };
+            
+            gameState.score = 0;
+            gameState.gameOver = false;
+            
+            // Touch управление
+            let touchStartX = 0;
+            let paddleStartX = 0;
+            
+            canvas.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                paddleStartX = paddle.x;
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touchX = e.touches[0].clientX;
+                const deltaX = touchX - touchStartX;
+                paddle.x = Math.max(0, Math.min(canvas.width - paddle.width, paddleStartX + deltaX));
+            });
+            
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (gameState.gameOver) return;
+            
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Движение мяча
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+            
+            // Отскок от стен
+            if (ball.x + ball.radius > canvas.width || ball.x - ball.radius < 0) {
+                ball.dx = -ball.dx;
+            }
+            
+            // Отскок от верха
+            if (ball.y - ball.radius < 0) {
+                ball.dy = -ball.dy;
+            }
+            
+            // Проверка столкновения с платформой
+            if (ball.y + ball.radius > paddle.y &&
+                ball.x > paddle.x &&
+                ball.x < paddle.x + paddle.width) {
+                
+                // Угол отскока зависит от места удара
+                const hitPos = (ball.x - paddle.x) / paddle.width;
+                const angle = (hitPos - 0.5) * Math.PI * 0.6;
+                
+                const speed = Math.sqrt(ball.dx * ball.dx + ball.dy * ball.dy);
+                ball.dx = speed * Math.sin(angle);
+                ball.dy = -speed * Math.cos(angle);
+                
+                gameState.score += 10;
+                document.getElementById('score').textContent = gameState.score;
+                
+                // Увеличение скорости
+                if (gameState.score % 50 === 0) {
+                    ball.speed += 0.2;
+                    const currentSpeed = Math.sqrt(ball.dx * ball.dx + ball.dy * ball.dy);
+                    ball.dx = (ball.dx / currentSpeed) * ball.speed;
+                    ball.dy = (ball.dy / currentSpeed) * ball.speed;
+                }
+            }
+            
+            // Проверка проигрыша
+            if (ball.y + ball.radius > canvas.height) {
+                endGame();
+                return;
+            }
+            
+            // Отрисовка мяча
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Отрисовка платформы
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, paddle.radius);
+            ctx.fill();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameState.gameOver = true;
+            cancelAnimationFrame(animationId);
+            
+            // Отправка результата
+            fetch(`${API_URL}/api/user/${userId}`)
+                .then(r => r.json())
+                .then(data => {
+                    const newScore = (data.total_score || 0) + gameState.score;
+                    
+                    tg.sendData(JSON.stringify({
+                        action: 'save_score',
+                        score: gameState.score
+                    }));
+                });
+            
+            // Показываем game over
+            const gameOverDiv = document.createElement('div');
+            gameOverDiv.className = 'game-over';
+            gameOverDiv.innerHTML = `
+                <h2>Игра окончена!</h2>
+                <p>Ваш счет: ${gameState.score}</p>
+                <button class="btn" onclick="initGame()">Играть снова</button>
+            `;
+            document.getElementById('game').appendChild(gameOverDiv);
+            
+            setTimeout(() => gameOverDiv.remove(), 5000);
+        }
+
+        // ===== МУЛЬТИПЛЕЕР =====
+        let multiCanvas, multiCtx;
+        let multiBall, playerPaddle, opponentPaddle;
+        let multiAnimationId;
+        let playerScore = 0, opponentScore = 0;
+
+        function initMultiplayer() {
+            multiCanvas = document.getElementById('multiCanvas');
+            multiCtx = multiCanvas.getContext('2d');
+            
+            multiCanvas.width = window.innerWidth;
+            multiCanvas.height = window.innerHeight - 50;
+            
+            // Мяч
+            multiBall = {
+                x: multiCanvas.width / 2,
+                y: multiCanvas.height / 2,
+                radius: 8,
+                dx: 4,
+                dy: 4,
+                speed: 4
+            };
+            
+            // Платформа игрока (внизу)
+            playerPaddle = {
+                x: multiCanvas.width / 2 - 60,
+                y: multiCanvas.height - 40,
+                width: 120,
+                height: 16,
+                radius: 8
+            };
+            
+            // Платформа оппонента (вверху)
+            opponentPaddle = {
+                x: multiCanvas.width / 2 - 60,
+                y: 24,
+                width: 120,
+                height: 16,
+                radius: 8
+            };
+            
+            playerScore = 0;
+            opponentScore = 0;
+            
+            // Touch управление
+            let touchStartX = 0;
+            let paddleStartX = 0;
+            
+            multiCanvas.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                paddleStartX = playerPaddle.x;
+            });
+            
+            multiCanvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touchX = e.touches[0].clientX;
+                const deltaX = touchX - touchStartX;
+                playerPaddle.x = Math.max(0, Math.min(multiCanvas.width - playerPaddle.width, paddleStartX + deltaX));
+            });
+            
+            document.getElementById('multiScore').style.display = 'block';
+            multiplayerLoop();
+        }
+
+        function multiplayerLoop() {
+            multiCtx.fillStyle = '#000';
+            multiCtx.fillRect(0, 0, multiCanvas.width, multiCanvas.height);
+            
+            // Движение мяча
+            multiBall.x += multiBall.dx;
+            multiBall.y += multiBall.dy;
+            
+            // Отскок от стен
+            if (multiBall.x + multiBall.radius > multiCanvas.width || multiBall.x - multiBall.radius < 0) {
+                multiBall.dx = -multiBall.dx;
+            }
+            
+            // Столкновение с платформой игрока
+            if (multiBall.y + multiBall.radius > playerPaddle.y &&
+                multiBall.x > playerPaddle.x &&
+                multiBall.x < playerPaddle.x + playerPaddle.width &&
+                multiBall.dy > 0) {
+                
+                const hitPos = (multiBall.x - playerPaddle.x) / playerPaddle.width;
+                const angle = (hitPos - 0.5) * Math.PI * 0.6;
+                
+                const speed = Math.sqrt(multiBall.dx * multiBall.dx + multiBall.dy * multiBall.dy);
+                multiBall.dx = speed * Math.sin(angle);
+                multiBall.dy = -speed * Math.cos(angle);
+            }
+            
+            // Столкновение с платформой оппонента (AI)
+            if (multiBall.y - multiBall.radius < opponentPaddle.y + opponentPaddle.height &&
+                multiBall.x > opponentPaddle.x &&
+                multiBall.x < opponentPaddle.x + opponentPaddle.width &&
+                multiBall.dy < 0) {
+                
+                const hitPos = (multiBall.x - opponentPaddle.x) / opponentPaddle.width;
+                const angle = (hitPos - 0.5) * Math.PI * 0.6;
+                
+                const speed = Math.sqrt(multiBall.dx * multiBall.dx + multiBall.dy * multiBall.dy);
+                multiBall.dx = speed * Math.sin(angle);
+                multiBall.dy = speed * Math.cos(angle);
+            }
+            
+            // AI для оппонента
+            const targetX = multiBall.x - opponentPaddle.width / 2;
+            const diff = targetX - opponentPaddle.x;
+            opponentPaddle.x += diff * 0.1;
+            opponentPaddle.x = Math.max(0, Math.min(multiCanvas.width - opponentPaddle.width, opponentPaddle.x));
+            
+            // Проверка голов
+            if (multiBall.y + multiBall.radius > multiCanvas.height) {
+                opponentScore++;
+                resetMultiBall();
+            } else if (multiBall.y - multiBall.radius < 0) {
+                playerScore++;
+                resetMultiBall();
+            }
+            
+            // Обновление счета
+            document.getElementById('multiScore').textContent = `${playerScore} : ${opponentScore}`;
+            
+            // Проверка конца игры
+            if (playerScore >= 5 || opponentScore >= 5) {
+                endMultiplayerGame();
+                return;
+            }
+            
+            // Отрисовка
+            multiCtx.fillStyle = '#fff';
+            
+            // Мяч
+            multiCtx.beginPath();
+            multiCtx.arc(multiBall.x, multiBall.y, multiBall.radius, 0, Math.PI * 2);
+            multiCtx.fill();
+            
+            // Платформа игрока
+            multiCtx.beginPath();
+            multiCtx.roundRect(playerPaddle.x, playerPaddle.y, playerPaddle.width, playerPaddle.height, playerPaddle.radius);
+            multiCtx.fill();
+            
+            // Платформа оппонента
+            multiCtx.beginPath();
+            multiCtx.roundRect(opponentPaddle.x, opponentPaddle.y, opponentPaddle.width, opponentPaddle.height, opponentPaddle.radius);
+            multiCtx.fill();
+            
+            // Центральная линия
+            multiCtx.strokeStyle = '#333';
+            multiCtx.lineWidth = 2;
+            multiCtx.setLineDash([10, 10]);
+            multiCtx.beginPath();
+            multiCtx.moveTo(0, multiCanvas.height / 2);
+            multiCtx.lineTo(multiCanvas.width, multiCanvas.height / 2);
+            multiCtx.stroke();
+            multiCtx.setLineDash([]);
+            
+            multiAnimationId = requestAnimationFrame(multiplayerLoop);
+        }
+
+        function resetMultiBall() {
+            multiBall.x = multiCanvas.width / 2;
+            multiBall.y = multiCanvas.height / 2;
+            multiBall.dx = (Math.random() > 0.5 ? 1 : -1) * 4;
+            multiBall.dy = (Math.random() > 0.5 ? 1 : -1) * 4;
+        }
+
+        function endMultiplayerGame() {
+            cancelAnimationFrame(multiAnimationId);
+            
+            const gameOverDiv = document.createElement('div');
+            gameOverDiv.className = 'game-over';
+            gameOverDiv.innerHTML = `
+                <h2>${playerScore > opponentScore ? 'Победа!' : 'Поражение'}</h2>
+                <p>Счет: ${playerScore} : ${opponentScore}</p>
+                <button class="btn" onclick="initMultiplayer()">Играть снова</button>
+            `;
+            document.getElementById('multiplayer').appendChild(gameOverDiv);
+            
+            setTimeout(() => gameOverDiv.remove(), 5000);
+        }
+
+        // ===== ЛИДЕРБОРД =====
+        async function loadLeaderboard() {
+            const list = document.getElementById('leaderboardList');
+            list.innerHTML = '<div class="loading" style="display: block;">Загрузка...</div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/leaderboard`);
+                const data = await response.json();
+                
+                list.innerHTML = data.map((user, index) => `
+                    <div class="leaderboard-item">
+                        <div class="rank ${index < 3 ? 'top' : ''}">${index + 1}</div>
+                        <div class="player-avatar">
+                            ${user.photo_url ? `<img src="${user.photo_url}" alt="">` : '👤'}
+                        </div>
+                        <div class="player-info">
+                            <div class="player-name">${user.first_name || 'Игрок'}</div>
+                            <div class="player-stats">${user.games_won} побед • ${user.games_played} игр</div>
+                        </div>
+                        <div class="player-score">${user.rating}</div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                list.innerHTML = '<div style="text-align: center; color: #888; padding: 20px;">Ошибка загрузки</div>';
+            }
+        }
+
+        // ===== ДРУЗЬЯ =====
+        async function loadFriends() {
+            try {
+                const response = await fetch(`${API_URL}/api/friends/${userId}`);
+                const friends = await response.json();
+                
+                const friendsList = document.getElementById('friendsList');
+                friendsList.innerHTML = friends.map(friend => `
+                    <div class="friend-item">
+                        <div class="friend-avatar">
+                            ${friend.photo_url ? `<img src="${friend.photo_url}" alt="">` : '👤'}
+                        </div>
+                        <div class="friend-info">
+                            <div class="friend-name">${friend.first_name || 'Игрок'}</div>
+                            <div class="friend-status">@${friend.username || 'user'}</div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="inviteToGame(${friend.user_id})">Позвать</button>
+                    </div>
+                `).join('');
+                
+                // Загрузка приглашений
+                const invitesResponse = await fetch(`${API_URL}/api/game/invites/${userId}`);
+                const invites = await invitesResponse.json();
+                
+                const invitesList = document.getElementById('invitesList');
+                if (invites.length > 0) {
+                    invitesList.innerHTML = '<h3 style="margin-bottom: 12px;">Приглашения в игру</h3>' +
+                        invites.map(invite => `
+                            <div class="friend-item">
+                                <div class="friend-avatar">
+                                    ${invite.photo_url ? `<img src="${invite.photo_url}" alt="">` : '👤'}
+                                </div>
+                                <div class="friend-info">
+                                    <div class="friend-name">${invite.first_name}</div>
+                                    <div class="friend-status">Приглашение в игру</div>
+                                </div>
+                                <button class="btn btn-secondary" onclick="acceptGameInvite(${invite.user_id})">Принять</button>
+                            </div>
+                        `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading friends:', error);
+            }
+        }
+
+        async function addFriend() {
+            const username = document.getElementById('friendUsername').value.trim();
+            if (!username) return;
+            
+            try {
+                await fetch(`${API_URL}/api/friend/add`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: userId,
+                        friend_username: username
+                    })
+                });
+                
+                document.getElementById('friendUsername').value = '';
+                loadFriends();
+                tg.showAlert('Запрос отправлен!');
+            } catch (error) {
+                tg.showAlert('Ошибка при добавлении друга');
+            }
+        }
+
+        async function inviteToGame(friendId) {
+            try {
+                await fetch(`${API_URL}/api/game/invite`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        from_user_id: userId,
+                        to_user_id: friendId
+                    })
+                });
+                
+                tg.showAlert('Приглашение отправлено!');
+            } catch (error) {
+                tg.showAlert('Ошибка при отправке приглашения');
+            }
+        }
+
+        // ===== ПРОФИЛЬ =====
+        async function loadProfile() {
+            try {
+                const response = await fetch(`${API_URL}/api/user/${userId}`);
+                const user = await response.json();
+                
+                if (user.photo_url) {
+                    document.getElementById('profileAvatar').innerHTML = `<img src="${user.photo_url}" alt="">`;
+                }
+                
+                document.getElementById('profileName').textContent = user.first_name || 'Игрок';
+                document.getElementById('profileUsername').textContent = user.username ? `@${user.username}` : '';
+                document.getElementById('gamesPlayed').textContent = user.games_played;
+                document.getElementById('gamesWon').textContent = user.games_won;
+                document.getElementById('totalScore').textContent = user.total_score;
+                document.getElementById('rating').textContent = user.rating;
+                
+                // Проверка админа
+                const adminResponse = await fetch(`${API_URL}/api/check_admin/${userId}`);
+                const adminData = await adminResponse.json();
+                
+                if (adminData.is_admin) {
+                    document.getElementById('adminPanel').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        async function updateRating() {
+            const targetUserId = document.getElementById('adminUserId').value;
+            const newRating = document.getElementById('adminRating').value;
+            
+            if (!targetUserId || !newRating) return;
+            
+            try {
+                await fetch(`${API_URL}/api/admin/update_rating`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        admin_id: userId,
+                        user_id: parseInt(targetUserId),
+                        rating: parseInt(newRating)
+                    })
+                });
+                
+                tg.showAlert('Рейтинг обновлен!');
+                document.getElementById('adminUserId').value = '';
+                document.getElementById('adminRating').value = '';
+            } catch (error) {
+                tg.showAlert('Ошибка при обновлении рейтинга');
+            }
+        }
+
+        // Полифилл для roundRect
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, width, height, radius) {
+                this.moveTo(x + radius, y);
+                this.lineTo(x + width - radius, y);
+                this.quadraticCurveTo(x + width, y, x + width, y + radius);
+                this.lineTo(x + width, y + height - radius);
+                this.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                this.lineTo(x + radius, y + height);
+                this.quadraticCurveTo(x, y + height, x, y + height - radius);
+                this.lineTo(x, y + radius);
+                this.quadraticCurveTo(x, y, x + radius, y);
+            };
+        }
+
+        // Инициализация при загрузке
+        window.addEventListener('load', () => {
+            initGame();
+            loadProfile();
+        });
+    </script>
+</body>
+</html>
